@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI Assistant">
+<title>AI Assistant</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --bg2: #141414;
+    --bg3: #1e1e1e;
+    --border: #2a2a2a;
+    --text: #f0f0f0;
+    --text2: #888;
+    --text3: #555;
+    --accent: #1D9E75;
+    --accent2: #0f6e56;
+    --danger: #E24B4A;
+    --amber: #EF9F27;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .header {
+    padding: 16px 20px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 0.5px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .header-left { display: flex; align-items: center; gap: 10px; }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  .header-sub {
+    font-size: 11px;
+    color: var(--text3);
+    font-weight: 400;
+  }
+
+  .model-badge {
+    font-size: 10px;
+    background: var(--bg3);
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 8px;
+    color: var(--text2);
+    letter-spacing: 0.02em;
+  }
+
+  /* History */
+  .history {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .history::-webkit-scrollbar { display: none; }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text3);
+    text-align: center;
+    padding: 40px 20px;
+  }
+
+  .empty-icon {
+    width: 48px; height: 48px;
+    border: 0.5px solid var(--border);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 4px;
+  }
+
+  .empty-icon svg { opacity: 0.4; }
+
+  .empty-state p { font-size: 13px; color: var(--text3); }
+  .empty-state .hint { font-size: 12px; color: var(--text3); opacity: 0.6; }
+
+  /* Messages */
+  .msg {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user { align-items: flex-end; }
+  .msg.ai { align-items: flex-start; }
+
+  .bubble {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+
+  .msg.user .bubble {
+    background: var(--accent);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg.ai .bubble {
+    background: var(--bg3);
+    border: 0.5px solid var(--border);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+  }
+
+  .msg.ai .bubble.cmd {
+    font-family: "SF Mono", "Fira Code", monospace;
+    font-size: 12px;
+    background: #0d1f17;
+    border-color: var(--accent2);
+    color: #7de8bc;
+  }
+
+  .msg.ai .bubble.status {
+    background: transparent;
+    border: none;
+    color: var(--text3);
+    font-size: 12px;
+    padding: 2px 0;
+  }
+
+  .msg-time {
+    font-size: 10px;
+    color: var(--text3);
+    padding: 0 4px;
+  }
+
+  /* Steps indicator */
+  .steps {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    color: var(--text2);
+    animation: fadeIn 0.2s ease;
+  }
+
+  .step-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text3);
+    flex-shrink: 0;
+  }
+
+  .step-dot.active { background: var(--accent); animation: pulse 1s infinite; }
+  .step-dot.done { background: var(--accent); opacity: 0.5; }
+
+  /* Input area */
+  .input-area {
+    padding: 12px 16px 20px;
+    border-top: 0.5px solid var(--border);
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+
+  .input-hint {
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 8px;
+    text-align: center;
+  }
+
+  .input-hint span {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .input-wrap {
+    flex: 1;
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    padding: 2px 4px 2px 14px;
+    transition: border-color 0.15s;
+  }
+
+  .input-wrap:focus-within {
+    border-color: var(--accent);
+  }
+
+  textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    resize: none;
+    padding: 10px 0;
+    max-height: 100px;
+    line-height: 1.4;
+  }
+
+  textarea::placeholder { color: var(--text3); }
+
+  .send-btn {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .send-btn:active { transform: scale(0.92); background: var(--accent2); }
+  .send-btn:disabled { background: var(--bg3); cursor: not-allowed; }
+  .send-btn svg { color: #fff; }
+
+  /* Quick commands */
+  .quick-cmds {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    margin-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .quick-cmds::-webkit-scrollbar { display: none; }
+
+  .qcmd {
+    flex-shrink: 0;
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--text2);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.15s, color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .qcmd:active { border-color: var(--accent); color: var(--accent); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 120px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg3);
+    border: 0.5px solid var(--border);
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 13px;
+    color: var(--text);
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Termux instructions panel */
+  .termux-panel {
+    margin: 0 20px 8px;
+    background: #0d1f17;
+    border: 0.5px solid var(--accent2);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    display: none;
+  }
+
+  .termux-panel.show { display: block; animation: fadeIn 0.2s ease; }
+
+  .termux-panel p {
+    font-size: 11px;
+    color: #7de8bc;
+    font-family: "SF Mono", monospace;
+    margin-bottom: 4px;
+  }
+
+  .termux-panel .label {
+    font-size: 10px;
+    color: var(--accent);
+    font-family: inherit;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="dot"></div>
+      <div>
+        <h1>AI Assistant</h1>
+        <div class="header-sub">offline · on device</div>
+      </div>
+    </div>
+    <div class="model-badge">Qwen2.5 1.5B</div>
+  </div>
+
+  <!-- Quick commands -->
+  <div style="padding: 10px 16px 0; flex-shrink:0;">
+    <div class="quick-cmds" id="quickCmds">
+      <div class="qcmd" onclick="useQuick('turn on flashlight')">🔦 Flashlight on</div>
+      <div class="qcmd" onclick="useQuick('turn off flashlight')">🔦 Flashlight off</div>
+      <div class="qcmd" onclick="useQuick('what is the battery level')">🔋 Battery</div>
+      <div class="qcmd" onclick="useQuick('take a photo')">📷 Photo</div>
+      <div class="qcmd" onclick="useQuick('show wifi info')">📶 WiFi info</div>
+      <div class="qcmd" onclick="useQuick('vibrate')">📳 Vibrate</div>
+      <div class="qcmd" onclick="useQuick('get my location')">📍 Location</div>
+      <div class="qcmd" onclick="useQuick('show recent sms')">💬 SMS</div>
+    </div>
+  </div>
+
+  <!-- Termux instruction panel -->
+  <div class="termux-panel" id="termuxPanel">
+    <div class="label">▸ Run in Termux</div>
+    <p id="termuxCmd">python ~/assistant/assistant_clip.py</p>
+  </div>
+
+  <!-- Message history -->
+  <div class="history" id="history">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path d="M12 2a10 10 0 1 1 0 20A10 10 0 0 1 12 2z"/>
+          <path d="M12 8v4l3 3"/>
+        </svg>
+      </div>
+      <p>Ready for commands</p>
+      <p class="hint">Type or use voice keyboard above<br>Tap a quick command to start</p>
+    </div>
+  </div>
+
+  <!-- Input area -->
+  <div class="input-area">
+    <div class="input-hint">Use <span>android_transcribe_app</span> keyboard to speak</div>
+    <div class="input-row">
+      <div class="input-wrap">
+        <textarea
+          id="cmdInput"
+          rows="1"
+          placeholder="Type or speak a command..."
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+        ></textarea>
+      </div>
+      <button class="send-btn" id="sendBtn" onclick="sendCommand()" aria-label="Send command">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const history = document.getElementById('history');
+const emptyState = document.getElementById('emptyState');
+const input = document.getElementById('cmdInput');
+const sendBtn = document.getElementById('sendBtn');
+const toast = document.getElementById('toast');
+const termuxPanel = document.getElementById('termuxPanel');
+
+// Auto-resize textarea
+input.addEventListener('input', () => {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 100) + 'px';
+});
+
+// Enter to send (shift+enter for newline)
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendCommand();
+  }
+});
+
+function useQuick(cmd) {
+  input.value = cmd;
+  input.dispatchEvent(new Event('input'));
+  sendCommand();
+}
+
+function getTime() {
+  return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+function addMsg(text, type, extra) {
+  if (emptyState) emptyState.style.display = 'none';
+
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = `bubble${extra ? ' '+extra : ''}`;
+  bubble.textContent = text;
+
+  const time = document.createElement('div');
+  time.className = 'msg-time';
+  time.textContent = getTime();
+
+  div.appendChild(bubble);
+  div.appendChild(time);
+  history.appendChild(div);
+  history.scrollTop = history.scrollHeight;
+  return div;
+}
+
+function addSteps(step) {
+  const div = document.createElement('div');
+  div.className = 'steps';
+
+  const steps = [
+    {label: 'copied to clipboard', s: 0},
+    {label: 'Termux reading...', s: 1},
+    {label: 'Qwen processing', s: 2},
+    {label: 'running command', s: 3},
+  ];
+
+  steps.forEach((s, i) => {
+    const dot = document.createElement('div');
+    dot.className = `step-dot${i === step ? ' active' : i < step ? ' done' : ''}`;
+    div.appendChild(dot);
+    if (i < steps.length - 1) {
+      const line = document.createElement('div');
+      line.style.cssText = 'flex:1;height:0.5px;background:#2a2a2a';
+      div.appendChild(line);
+    }
+  });
+
+  const label = document.createElement('span');
+  label.textContent = steps[step].label;
+  div.appendChild(label);
+
+  history.appendChild(div);
+  history.scrollTop = history.scrollHeight;
+  return div;
+}
+
+async function sendCommand() {
+  const text = input.value.trim();
+  if (!text) return;
+
+  // Clear input
+  input.value = '';
+  input.style.height = 'auto';
+  sendBtn.disabled = true;
+
+  // Show user message
+  addMsg(text, 'user');
+
+  // Step 1: copy to clipboard
+  const stepsEl = addSteps(0);
+  
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('✓ Copied — switch to Termux and run');
+  } catch(e) {
+    // Fallback for older Android Chrome
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('✓ Copied — switch to Termux');
+  }
+
+  // Show step 1 done, step 2 active
+  stepsEl.remove();
+  addSteps(1);
+
+  // Show Termux panel
+  termuxPanel.classList.add('show');
+
+  // Show AI status message
+  setTimeout(() => {
+    addMsg('Command copied to clipboard. Switch to Termux — the assistant will read it automatically and speak the result.', 'ai', 'status');
+    sendBtn.disabled = false;
+  }, 400);
+}
+
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// Register service worker for PWA offline
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// On load
+window.addEventListener('load', () => {
+  // Pre-warm clipboard permission
+  if (navigator.permissions) {
+    navigator.permissions.query({name:'clipboard-write'}).catch(()=>{});
+  }
+});
+</script>
+</body>
+</html>
